@@ -44,12 +44,18 @@ function App() {
         const response = await fetch(apiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: prompt })
+          body: JSON.stringify({ pergunta: prompt })
         });
-        if (!response.ok) throw new Error(`Chatbot respondeu com ${response.status}`);
-        const data = await response.json();
-        answer = data.answer || data.message || data.response;
-        if (!answer) throw new Error("Resposta do chatbot sem conteúdo");
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            data.erro || `A API respondeu com o status ${response.status}.`
+          );
+        }
+        answer = data.resposta;
+        if (typeof answer !== "string" || !answer.trim()) {
+          throw new Error("A API retornou uma resposta vazia.");
+        }
       } else {
         answer = "Ainda estou conectado ao modo demonstração. Configure CHATBOT_API_URL para conversar com a API sobre o Renan.";
       }
@@ -59,7 +65,9 @@ function App() {
         ...current,
         {
           role: "assistant",
-          text: "Não consegui falar com a API agora. Tente novamente em instantes."
+          text: error instanceof Error && error.message !== "Failed to fetch"
+            ? error.message
+            : "Não consegui falar com a API. Verifique se ela está ativa e se o CORS permite a origem deste site."
         }
       ]);
       console.error(error);
